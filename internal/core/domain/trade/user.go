@@ -11,6 +11,7 @@ type TradeUser struct {
 	ID        domain.ID
 	Items     []*TradeItem
 	Confirmed bool
+	Money     int
 }
 
 func (user *TradeUser) getItemsByType(itemType TradeItemType) []*TradeItem {

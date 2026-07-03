@@ -15,12 +15,18 @@ const (
 	ShardType
 	AchievementType
 	SurvivalKeyType
+	ConsumablesType
+	RuneType
+	WorldCupCardType
+	ArmorType
 )
 
 var tradeableItemTypes = map[ItemType]struct{}{
-	NormalType:   {},
-	CosmeticType: {},
-	ShardType:    {},
+	NormalType:       {},
+	CosmeticType:     {},
+	ShardType:        {},
+	WorldCupCardType: {},
+	ArmorType:        {},
 } //use struct instead of bool to save memory
 
 type Item struct {
@@ -29,6 +35,7 @@ type Item struct {
 	Quantity int
 	ItemID   int
 	Type     ItemType
+	Extra    int
 }
 
 func (i *Item) GetID() uuid.UUID {

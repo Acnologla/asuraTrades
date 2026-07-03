@@ -283,6 +283,12 @@ func TestUpdateItem(t *testing.T) {
 		UserID: authorID,
 		Type:   1,
 	}
+	fakeOtherUsersItem := &domain.Item{
+		ID:     itemID,
+		UserID: otherID,
+		ItemID: 1,
+		Type:   domain.NormalType,
+	}
 	trade := tradedomain.NewTrade(tradeID, authorID, otherID)
 	testCases := []struct {
 		name     string
@@ -319,6 +325,16 @@ func TestUpdateItem(t *testing.T) {
 			trade: nil,
 			err:   errors.New("item not found"),
 			dt:    dto4,
+		},
+		{
+			name: "trade with item not owned by user",
+			mockFunc: func() {
+				suite.mockCache.EXPECT().Get(dto1.ID).Return(trade, nil)
+				suite.mockItemRepo.EXPECT().Get(suite.ctx, dto1.ItemID).Return(fakeOtherUsersItem, nil)
+			},
+			trade: nil,
+			err:   errors.New("item not found"),
+			dt:    dto1,
 		},
 		{
 			name: "sucess dto 1",

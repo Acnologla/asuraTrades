@@ -59,6 +59,18 @@ func (t *Trade) RemoveItem(userID domain.ID, itemID uuid.UUID, itemType TradeIte
 	return handler.Remove(user, itemID, itemType)
 }
 
+func (t *Trade) SetMoney(userID domain.ID, amount int) error {
+	user, err := t.FindUser(userID)
+	if err != nil {
+		return err
+	}
+	if amount < 0 {
+		return errors.New("money amount cannot be negative")
+	}
+	user.Money = amount
+	return nil
+}
+
 func (t *Trade) UpdateUserStatus(userID domain.ID, confirmed bool) error {
 	user, err := t.FindUser(userID)
 	if err != nil {

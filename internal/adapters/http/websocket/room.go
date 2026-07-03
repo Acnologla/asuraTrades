@@ -19,6 +19,7 @@ const (
 	_ roomMessageType = iota
 	UpdateItem
 	UpdateUserStatus
+	UpdateMoney
 )
 
 type roomMessageData struct {
@@ -26,6 +27,7 @@ type roomMessageData struct {
 	Remove    bool      `json:"remove"`
 	Confirmed bool      `json:"confirmed"`
 	Type      int       `json:"type"`
+	Amount    int       `json:"amount"`
 }
 
 type roomMessage struct {
@@ -117,8 +119,12 @@ func roomMessageToUpdateUserStatusDTO(message *roomMessage) *dto.UpdateUserStatu
 	return dto.NewUpdateUserStatusDTO(message.TradeID, message.Data.Confirmed, message.User)
 }
 
+func roomMessageToUpdateMoneyDTO(message *roomMessage) *dto.UpdateMoneyDTO {
+	return dto.NewUpdateMoneyDTO(message.TradeID, message.Data.Amount, message.User)
+}
+
 func validateRoomMessage(message *roomMessage) error {
-	if message.Type != UpdateItem && message.Type != UpdateUserStatus {
+	if message.Type != UpdateItem && message.Type != UpdateUserStatus && message.Type != UpdateMoney {
 		return errors.New("invalid message type")
 	}
 

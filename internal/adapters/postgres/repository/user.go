@@ -50,6 +50,8 @@ func (p *TradeTransactionProvider) Transact(ctx context.Context, txFunc func(ada
 		RoosterRepository: NewRoosterRepository(tx),
 		ItemRepository:    NewItemRepository(tx),
 		PetRepository:     NewPetRepository(tx),
+		StoreRepository:   NewStoreRepository(tx),
+		HistoryRepository: NewTradeHistoryRepository(tx),
 	}
 
 	err = txFunc(adapters, lock)

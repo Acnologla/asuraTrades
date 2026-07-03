@@ -14,6 +14,7 @@ type TradeUserResponse struct {
 	ID        string               `json:"id"`
 	Confirmed bool                 `json:"confirmed"`
 	Items     []*TradeItemResponse `json:"items"`
+	Money     int                  `json:"money"`
 }
 
 type TradeResponse struct {
@@ -60,6 +61,7 @@ func NewTradeResponse(trade *tradedomain.Trade) *TradeResponse {
 			ID:        user.ID.String(),
 			Confirmed: user.Confirmed,
 			Items:     items,
+			Money:     user.Money,
 		}
 	}
 	return &TradeResponse{

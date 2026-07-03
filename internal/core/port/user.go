@@ -17,6 +17,8 @@ type UserTradeTxAdapters struct {
 	ItemRepository    ItemRepository
 	RoosterRepository RoosterRepository
 	PetRepository     PetRepository
+	StoreRepository   StoreRepository
+	HistoryRepository TradeHistoryRepository
 }
 
 type TradeTxProvider interface {

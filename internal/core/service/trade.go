@@ -71,6 +71,7 @@ func (s *TradeService) transferItem(ctx context.Context, request *TransferReques
 	}
 
 	newItem := domain.NewItem(request.NewOwnerID, request.Object.ItemID, request.Object.Type)
+	newItem.Extra = request.Object.Extra
 	return repo.Add(ctx, newItem, request.Object.Quantity)
 }
 
@@ -122,6 +123,16 @@ func (s *TradeService) transferRooster(ctx context.Context, request *TransferReq
 	return s.checkMaxRoosters(ctx, request.NewOwnerID, repo)
 }
 
+func (s *TradeService) transferMoney(ctx context.Context, user *tradedomain.TradeUser, otherID domain.ID, adapters port.UserTradeTxAdapters) error {
+	if user.Money == 0 {
+		return nil
+	}
+	if err := adapters.StoreRepository.DeductMoney(ctx, user.ID, user.Money); err != nil {
+		return err
+	}
+	return adapters.StoreRepository.AddMoney(ctx, otherID, user.Money)
+}
+
 func (s *TradeService) swapUserItems(ctx context.Context, user *tradedomain.TradeUser, otherID domain.ID, adapters port.UserTradeTxAdapters) error {
 	for _, item := range user.Items {
 		var err error
@@ -170,7 +181,22 @@ func (s *TradeService) FinishTrade(ctx context.Context, tradeID uuid.UUID) error
 			return err
 		}
 
-		return nil
+		if err := s.transferMoney(ctx, firstUser, secondUser.ID, adapters); err != nil {
+			return err
+		}
+
+		if err := s.transferMoney(ctx, secondUser, firstUser.ID, adapters); err != nil {
+			return err
+		}
+
+		return adapters.HistoryRepository.Insert(ctx, &tradedomain.HistoryEntry{
+			FirstUserID:     firstUser.ID,
+			SecondUserID:    secondUser.ID,
+			FirstUserItems:  firstUser.Items,
+			SecondUserItems: secondUser.Items,
+			FirstUserMoney:  firstUser.Money,
+			SecondUserMoney: secondUser.Money,
+		})
 	})
 
 	if err == nil {
@@ -230,12 +256,15 @@ func (s *TradeService) UpdateUserStatus(ctx context.Context, dto *dto.UpdateUser
 	}, nil
 }
 
-func (s *TradeService) getUserItem(ctx context.Context, id uuid.UUID, t tradedomain.TradeItemType) (*tradedomain.TradeItem, error) {
+func (s *TradeService) getUserItem(ctx context.Context, id uuid.UUID, t tradedomain.TradeItemType, ownerID domain.ID) (*tradedomain.TradeItem, error) {
 	switch t {
 	case tradedomain.ItemTradeType:
 		item, err := s.userService.GetItem(ctx, id)
 		if err != nil {
 			return nil, err
+		}
+		if item.UserID != ownerID {
+			return nil, errors.New("item not found")
 		}
 		return tradedomain.NewTradeItemItem(item), nil
 	case tradedomain.PetTradeType:
@@ -243,12 +272,18 @@ func (s *TradeService) getUserItem(ctx context.Context, id uuid.UUID, t tradedom
 		if err != nil {
 			return nil, err
 		}
+		if pet.UserID != ownerID {
+			return nil, errors.New("item not found")
+		}
 		return tradedomain.NewTradeItemPet(pet), nil
 	case tradedomain.RoosterTradeType:
 
 		rooster, err := s.userService.GetRooster(ctx, id)
 		if err != nil {
 			return nil, err
+		}
+		if rooster.UserID != ownerID {
+			return nil, errors.New("item not found")
 		}
 		return tradedomain.NewTradeItemRooster(rooster), nil
 	}
@@ -271,12 +306,34 @@ func (s *TradeService) removeItem(dto *dto.TradeItemDTO, trade *tradedomain.Trad
 }
 
 func (s *TradeService) addItem(ctx context.Context, dto *dto.TradeItemDTO, trade *tradedomain.Trade) (*tradedomain.Trade, error) {
-	tradeItem, err := s.getUserItem(ctx, dto.ItemID, dto.Type)
+	tradeItem, err := s.getUserItem(ctx, dto.ItemID, dto.Type, dto.User)
 	if err != nil {
 		return nil, err
 	}
 
 	if err := trade.AddItem(dto.User, tradeItem); err != nil {
+		return nil, err
+	}
+
+	return s.saveAndReturn(dto.ID, trade)
+}
+
+func (s *TradeService) UpdateMoney(ctx context.Context, dto *dto.UpdateMoneyDTO) (*tradedomain.Trade, error) {
+	trade, err := s.GetTrade(ctx, dto.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := trade.FindUser(dto.User)
+	if err != nil {
+		return nil, err
+	}
+
+	if user.Confirmed {
+		return nil, errors.New("user already confirmed")
+	}
+
+	if err := trade.SetMoney(dto.User, dto.Amount); err != nil {
 		return nil, err
 	}
 

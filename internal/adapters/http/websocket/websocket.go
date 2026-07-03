@@ -117,6 +117,12 @@ func (t *TradeWebsocket) processMessage(ctx context.Context, room *tradeRoom, me
 			}
 		}
 	}
+	if message.Type == UpdateMoney {
+		updateMoneyDTO := roomMessageToUpdateMoneyDTO(message)
+		if trade, err := t.tradeService.UpdateMoney(ctx, updateMoneyDTO); err == nil {
+			room.updateTrade(trade)
+		}
+	}
 
 }
 

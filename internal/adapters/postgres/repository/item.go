@@ -18,18 +18,18 @@ func (r *ItemRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Item, e
 	item := &domain.Item{}
 
 	err := r.db.QueryRow(ctx,
-		"SELECT id, userid, type, itemID, quantity FROM item WHERE id = $1",
-		id).Scan(&item.ID, &item.UserID, &item.Type, &item.ItemID, &item.Quantity)
+		"SELECT id, userid, type, itemID, quantity, COALESCE(extra, 0) FROM item WHERE id = $1",
+		id).Scan(&item.ID, &item.UserID, &item.Type, &item.ItemID, &item.Quantity, &item.Extra)
 
 	return item, err
 }
 
 func (r *ItemRepository) GetUserItems(ctx context.Context, userID domain.ID) ([]*domain.Item, error) {
 	return r.GetEntitiesByUserID(ctx, userID,
-		"SELECT id, userid, quantity, itemid, type FROM item WHERE userid = $1",
+		"SELECT id, userid, quantity, itemid, type, COALESCE(extra, 0) FROM item WHERE userid = $1",
 		func(rows pgx.Rows) (*domain.Item, error) {
 			item := &domain.Item{}
-			err := rows.Scan(&item.ID, &item.UserID, &item.Quantity, &item.ItemID, &item.Type)
+			err := rows.Scan(&item.ID, &item.UserID, &item.Quantity, &item.ItemID, &item.Type, &item.Extra)
 			return item, err
 		})
 }
@@ -37,22 +37,22 @@ func (r *ItemRepository) GetUserItems(ctx context.Context, userID domain.ID) ([]
 func (r *ItemRepository) Add(ctx context.Context, item *domain.Item, quantity int) error {
 	cmdTag, err := r.db.Exec(ctx,
 		`UPDATE item
-		SET quantity = quantity + $4 
+		SET quantity = quantity + $4
 		WHERE id = (
-			SELECT id 
-			FROM item 
-			WHERE userid = $1 AND itemid = $2 AND type = $3
+			SELECT id
+			FROM item
+			WHERE userid = $1 AND itemid = $2 AND type = $3 AND COALESCE(extra, 0) = $5
 			LIMIT 1
 		)`,
-		item.UserID, item.ItemID, item.Type, quantity)
+		item.UserID, item.ItemID, item.Type, quantity, item.Extra)
 	if err != nil {
 		return err
 	}
 	if cmdTag.RowsAffected() == 0 {
 		_, err = r.db.Exec(ctx,
-			`INSERT INTO item (userid, quantity, itemid, type)
-			VALUES ($1, $2, $3, $4)`,
-			item.UserID, quantity, item.ItemID, item.Type)
+			`INSERT INTO item (userid, quantity, itemid, type, extra)
+			VALUES ($1, $2, $3, $4, $5)`,
+			item.UserID, quantity, item.ItemID, item.Type, item.Extra)
 		if err != nil {
 			return err
 		}

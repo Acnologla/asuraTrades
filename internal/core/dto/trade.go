@@ -37,3 +37,17 @@ func NewUpdateUserStatusDTO(ID uuid.UUID, confirmed bool, user domain.ID) *Updat
 		User:      user,
 	}
 }
+
+type UpdateMoneyDTO struct {
+	ID     uuid.UUID
+	Amount int
+	User   domain.ID
+}
+
+func NewUpdateMoneyDTO(ID uuid.UUID, amount int, user domain.ID) *UpdateMoneyDTO {
+	return &UpdateMoneyDTO{
+		ID:     ID,
+		Amount: amount,
+		User:   user,
+	}
+}
