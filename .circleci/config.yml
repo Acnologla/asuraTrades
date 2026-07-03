@@ -1,5 +1,11 @@
 version: 2.1
 
+executors:
+  arm64-executor:
+    machine:
+      image: ubuntu-2204:2023.10.1
+      resource_class: arm.medium
+
 jobs:
   Gosec:
     docker:
@@ -40,17 +46,18 @@ jobs:
           command: go test ./...
 
   Build-and-deploy:
-    docker:
-      - image: jdrouet/docker-with-buildx:stable
+    executor: arm64-executor
     steps:
       - checkout
-      - setup_remote_docker
-      - run: docker run --privileged --rm tonistiigi/binfmt --install all
       - run:
-          name: Docker build and deploy
+          name: Docker login
+          command: echo "$GITLABPASSWORD" | docker login registry.gitlab.com --username acnologla --password-stdin
+      - run:
+          name: Build and Push
           command: |
-            echo "$GITLABPASSWORD" | docker login registry.gitlab.com --username acnologla --password-stdin
-            docker buildx build --platform linux/arm64/v8 --tag registry.gitlab.com/acnologla/asuratrade --push .
+            docker buildx build --platform linux/arm64/v8 \
+              --tag registry.gitlab.com/acnologla/asuratrade \
+              --push .
 
 workflows:
   version: 2

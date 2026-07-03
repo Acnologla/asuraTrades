@@ -18,18 +18,18 @@ func (r *ItemRepository) Get(ctx context.Context, id uuid.UUID) (*domain.Item, e
 	item := &domain.Item{}
 
 	err := r.db.QueryRow(ctx,
-		"SELECT id, userid, type, itemID, quantity, COALESCE(extra, 0) FROM item WHERE id = $1",
-		id).Scan(&item.ID, &item.UserID, &item.Type, &item.ItemID, &item.Quantity, &item.Extra)
+		"SELECT id, userid, type, itemID, quantity, COALESCE(extra, 0), COALESCE(equip, false) FROM item WHERE id = $1",
+		id).Scan(&item.ID, &item.UserID, &item.Type, &item.ItemID, &item.Quantity, &item.Extra, &item.Equip)
 
 	return item, err
 }
 
 func (r *ItemRepository) GetUserItems(ctx context.Context, userID domain.ID) ([]*domain.Item, error) {
 	return r.GetEntitiesByUserID(ctx, userID,
-		"SELECT id, userid, quantity, itemid, type, COALESCE(extra, 0) FROM item WHERE userid = $1",
+		"SELECT id, userid, quantity, itemid, type, COALESCE(extra, 0), COALESCE(equip, false) FROM item WHERE userid = $1",
 		func(rows pgx.Rows) (*domain.Item, error) {
 			item := &domain.Item{}
-			err := rows.Scan(&item.ID, &item.UserID, &item.Quantity, &item.ItemID, &item.Type, &item.Extra)
+			err := rows.Scan(&item.ID, &item.UserID, &item.Quantity, &item.ItemID, &item.Type, &item.Extra, &item.Equip)
 			return item, err
 		})
 }
