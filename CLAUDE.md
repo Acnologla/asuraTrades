@@ -1,4 +1,4 @@
-# CLAUDE.md
+#  CLAUDE.md
 
 Guidance for working in this repository: architecture, conventions, and the reasoning behind non-obvious decisions.
 
