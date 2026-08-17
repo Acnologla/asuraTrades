@@ -4,7 +4,7 @@ executors:
   arm64-executor:
     machine:
       image: ubuntu-2204:2023.10.1
-      resource_class: arm.medium
+      resource_class: medium
 
 jobs:
   Gosec:
@@ -55,7 +55,7 @@ jobs:
       - run:
           name: Build and Push
           command: |
-            docker buildx build --platform linux/arm64/v8 \
+            docker buildx build --platform linux/amd64 \
               --tag registry.gitlab.com/acnologla/asuratrade \
               --push .
 
