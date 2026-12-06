@@ -59,6 +59,19 @@ func (i *Item) IsTradeable() bool {
 	return true
 }
 
+// UnitsKeepingExtra returns how many of the moved units of this row keep its
+// Extra when traded. Extra means different things per item type (an armor's
+// gem bonus, a Normal item's AFK marker, ...), and only the armor gem is part
+// of the item itself, so no other type carries it over. The gem is stored on
+// the whole row although only one unit holds it, so it only travels when the
+// entire row moves; every other unit moved is a plain copy.
+func (i *Item) UnitsKeepingExtra(moved int) int {
+	if i.Type != ArmorType || i.Extra == 0 || moved < i.Quantity {
+		return 0
+	}
+	return 1
+}
+
 func NewItem(userID ID, itemID int, t ItemType) *Item {
 	return &Item{
 		UserID: userID,

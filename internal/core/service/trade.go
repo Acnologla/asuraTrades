@@ -62,17 +62,34 @@ func (s *TradeService) transferItem(ctx context.Context, request *TransferReques
 		return err
 	}
 
-	if i.Quantity < request.Object.Quantity {
+	// The trade holds the item as it was when it was added; the row may have
+	// changed since (e.g. equipped, gem applied), so rules use the fresh row.
+	if !i.IsTradeable() {
+		return errors.New("item is not tradeable")
+	}
+
+	moved := request.Object.Quantity
+	if i.Quantity < moved {
 		return errors.New("not enough items")
 	}
 
-	if err := repo.Remove(ctx, request.Object.ID, request.Object.Quantity); err != nil {
+	if err := repo.Remove(ctx, request.Object.ID, moved); err != nil {
 		return err
 	}
 
-	newItem := domain.NewItem(request.NewOwnerID, request.Object.ItemID, request.Object.Type)
-	newItem.Extra = request.Object.Extra
-	return repo.Add(ctx, newItem, request.Object.Quantity)
+	withExtra := i.UnitsKeepingExtra(moved)
+	if withExtra > 0 {
+		gemmed := domain.NewItem(request.NewOwnerID, request.Object.ItemID, request.Object.Type)
+		gemmed.Extra = i.Extra
+		if err := repo.Add(ctx, gemmed, withExtra); err != nil {
+			return err
+		}
+	}
+
+	if plain := moved - withExtra; plain > 0 {
+		return repo.Add(ctx, domain.NewItem(request.NewOwnerID, request.Object.ItemID, request.Object.Type), plain)
+	}
+	return nil
 }
 
 func (s *TradeService) transferPet(ctx context.Context, request *TransferRequest[*domain.Pet], repo port.PetRepository) error {
@@ -106,8 +123,14 @@ func (s *TradeService) checkMaxRoosters(ctx context.Context, id domain.ID, repo 
 }
 
 func (s *TradeService) transferRooster(ctx context.Context, request *TransferRequest[*domain.Rooster], repo port.RoosterRepository) error {
-	if _, err := repo.Get(ctx, request.Object.ID); err != nil {
+	current, err := repo.Get(ctx, request.Object.ID)
+	if err != nil {
 		return err
+	}
+
+	// Equipped after being added to the trade: it must not leave the account.
+	if !current.IsTradeable() {
+		return errors.New("item is not tradeable")
 	}
 
 	if err := repo.Delete(ctx, request.Object.ID); err != nil {

@@ -10,6 +10,7 @@ type UserItemResponse struct {
 	Quantity int    `json:"quantity"`
 	ItemID   int    `json:"item_id"`
 	Type     int    `json:"type"`
+	Extra    int    `json:"extra"`
 }
 
 type UserRoosterResponse struct {
@@ -56,6 +57,7 @@ func NewUserTokenResponse(userTrade *domain.UserTrade, userProfile *domain.UserP
 			Quantity: item.Quantity,
 			ItemID:   item.ItemID,
 			Type:     int(item.Type),
+			Extra:    item.Extra,
 		}
 	}
 	pets := make([]*UserPetResponse, len(userProfile.Pets))

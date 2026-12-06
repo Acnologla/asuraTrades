@@ -34,10 +34,11 @@ func NewTradeResponse(trade *tradedomain.Trade) *TradeResponse {
 			if item.Type == tradedomain.RoosterTradeType {
 				rooster := item.Rooster()
 				items[i].Data = &UserRoosterResponse{
-					ID:     rooster.ID.String(),
-					UserID: user.ID.String(),
-					Origin: rooster.Origin,
-					Type:   rooster.Type,
+					ID:      rooster.ID.String(),
+					UserID:  user.ID.String(),
+					Origin:  rooster.Origin,
+					Type:    rooster.Type,
+					Special: rooster.Special,
 				}
 			} else if item.Type == tradedomain.PetTradeType {
 				petEntity := item.Pet()
@@ -45,6 +46,7 @@ func NewTradeResponse(trade *tradedomain.Trade) *TradeResponse {
 					ID:     petEntity.ID.String(),
 					UserID: user.ID.String(),
 					Type:   int(petEntity.Type),
+					Level:  petEntity.Level,
 				}
 			} else {
 				itemEntity := item.Item()
@@ -54,6 +56,7 @@ func NewTradeResponse(trade *tradedomain.Trade) *TradeResponse {
 					Quantity: itemEntity.Quantity,
 					ItemID:   itemEntity.ItemID,
 					Type:     int(itemEntity.Type),
+					Extra:    itemEntity.Extra,
 				}
 			}
 		}
